@@ -71,10 +71,7 @@
         </button>
       </nav>
 
-      <button id="btn-open-instructor" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5">
-        <span id="endpoint-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-        <span>Sheets Setup</span>
-      </button>
+
     </div>
   </header>
 
@@ -606,9 +603,6 @@
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <button id="btn-download-backup" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-50 transition">
-              Download JSON Report
-            </button>
             <button id="btn-submit-sheets" type="button" class="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold hover:bg-amber-400 transition shadow-sm">
               Submit to Instructor (Google Sheets)
             </button>
@@ -643,103 +637,6 @@
     </section>
 
   </main>
-
-  <!-- ==================== INSTRUCTOR GOOGLE SHEETS SETUP MODAL ==================== -->
-  <div id="instructor-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-lg font-bold text-slate-900">Google Sheets &amp; Drive Backend Setup</h3>
-        <button id="btn-close-modal" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
-      </div>
-
-      <div class="space-y-2">
-        <label for="instructor-endpoint-input" class="block text-xs font-semibold text-slate-700">Google Apps Script Web App URL</label>
-        <div class="flex gap-2">
-          <input id="instructor-endpoint-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-          <button id="btn-save-endpoint" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">Save</button>
-        </div>
-        <p class="text-[11px] text-slate-500">
-          Tip: Once deployed, share your GitHub Pages link with <code class="bg-slate-100 px-1 rounded">?endpoint=YOUR_WEB_APP_URL</code> so students connect automatically.
-        </p>
-      </div>
-
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-700">Google Apps Script (<code class="bg-slate-100 px-1 rounded">Code.gs</code>)</span>
-          <button id="btn-copy-gas" type="button" class="text-xs font-semibold text-amber-700 hover:text-amber-800 underline">Copy Script</button>
-        </div>
-        <pre id="gas-code-block" class="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-[11px] overflow-x-auto leading-relaxed">function doGet() {
-  return ContentService.createTextOutput("OK - Service Industry 3 Receiver Active");
-}
-
-function doPost(e) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow([
-      "Timestamp", "Course", "Student Name", "Student ID", "Target Role",
-      "Overall Score", "CV & Cover Letter Score", "Interview Avg",
-      "CV Summary", "Cover Letter", "Scores by Question",
-      "Transcripts", "Drive Video Links (.webm)"
-    ]);
-  }
-
-  let data;
-  try {
-    data = JSON.parse(e.postData.contents);
-  } catch (err) {
-    sheet.appendRow([new Date(), "Parse Error", "", "", "", 0, 0, 0, "", "", "", "", String(err)]);
-    return ContentService.createTextOutput("ERR");
-  }
-
-  const safeName = (data.studentName || "Student").replace(/[^a-zA-Z0-9_-]/g, "_");
-  const links = [], scores = [], transcripts = [];
-  let rootFolder = null;
-
-  try {
-    const folders = DriveApp.getFoldersByName("Service Industry 3 Submissions");
-    rootFolder = folders.hasNext() ? folders.next() : DriveApp.createFolder("Service Industry 3 Submissions");
-  } catch (err) {
-    links.push("Drive error: " + err.message);
-  }
-
-  (data.answers || []).forEach((ans) => {
-    scores.push("Q" + ans.questionNumber + ": " + ans.score + "/100 (" + ans.status + ")");
-    transcripts.push("Q" + ans.questionNumber + ": " + (ans.transcript || "(none)"));
-    if (ans.mediaBase64 && rootFolder) {
-      try {
-        const cleanB64 = ans.mediaBase64.includes(",") ? ans.mediaBase64.split(",")[1] : ans.mediaBase64;
-        const bytes = Utilities.base64Decode(cleanB64);
-        const blob = Utilities.newBlob(bytes, ans.mimeType || "video/webm", safeName + "_Q" + ans.questionNumber + ".webm");
-        const file = rootFolder.createFile(blob);
-        links.push("Q" + ans.questionNumber + ": " + file.getUrl());
-      } catch (err) {
-        links.push("Q" + ans.questionNumber + " error: " + err.message);
-      }
-    }
-  });
-
-  sheet.appendRow([
-    new Date(),
-    data.module || "English for Service Industry 3",
-    data.studentName || "Anonymous",
-    data.studentId || "N/A",
-    data.targetRole || "",
-    data.overallScore || 0,
-    data.cvCoverScore || 0,
-    data.interviewScore || 0,
-    data.cvText || "",
-    data.coverLetterText || "",
-    scores.join("\n"),
-    transcripts.join("\n\n"),
-    links.join("\n")
-  ]);
-
-  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
-    .setMimeType(ContentService.MimeType.JSON);
-}</pre>
-      </div>
-    </div>
-  </div>
 
   <!-- Embedded Audio Assets (Replaced with Base64 MP3s) -->
   <script>
@@ -900,22 +797,16 @@ function doPost(e) {
     }
 
     function updateEndpointUI() {
-      const dot = document.getElementById("endpoint-dot");
       const badge = document.getElementById("setup-endpoint-badge");
       const desc = document.getElementById("setup-endpoint-desc");
-      const input = document.getElementById("instructor-endpoint-input");
-      input.value = state.endpointUrl;
-
       if (state.endpointUrl && state.endpointUrl.startsWith("https://")) {
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
         badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
         badge.textContent = "Connected to Google Sheets";
         desc.textContent = "Submissions will automatically upload .webm videos to Google Drive and log scores in Google Sheets.";
       } else {
-        dot.className = "w-2 h-2 rounded-full bg-amber-400";
         badge.className = "text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
         badge.textContent = "Local Mode (No Sheet URL)";
-        desc.textContent = "Open via your instructor's ?endpoint=... link or click 'Sheets Setup' in the top bar to connect Google Sheets.";
+        desc.textContent = "Open via your instructor's ?endpoint=... link to connect Google Sheets.";
       }
     }
 
@@ -1523,8 +1414,7 @@ function doPost(e) {
 
     async function submitToGoogleSheets() {
       if (!state.endpointUrl || !state.endpointUrl.startsWith("https://")) {
-        showToast("Please configure your Google Apps Script URL in Sheets Setup first.", "error");
-        document.getElementById("instructor-modal").classList.remove("hidden");
+        showToast("Submission endpoint is not configured. Please contact your instructor.", "error");
         return;
       }
 
@@ -1579,30 +1469,6 @@ function doPost(e) {
       }
     }
 
-    function downloadBackupJson() {
-      const base = buildSubmissionPayloadBase();
-      const exportObj = {
-        ...base,
-        submittedAt: new Date().toISOString(),
-        answers: state.answers.map(a => ({
-          questionNumber: a.questionNumber,
-          question: a.question,
-          transcript: a.transcript,
-          durationSec: a.durationSec,
-          score: a.score,
-          status: a.status,
-          hasVideo: Boolean(a.blob)
-        }))
-      };
-      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${(base.studentName || "student").replace(/\s+/g, "_")}_ServiceIndustry3_Report.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("Backup JSON report downloaded.", "success");
-    }
 
     // ==================== EVENT LISTENERS ====================
     window.addEventListener("DOMContentLoaded", () => {
@@ -1667,35 +1533,8 @@ function doPost(e) {
       document.getElementById("btn-finish-interview").addEventListener("click", () => goToStep(4));
 
       document.getElementById("btn-submit-sheets").addEventListener("click", submitToGoogleSheets);
-      document.getElementById("btn-download-backup").addEventListener("click", downloadBackupJson);
 
-      document.getElementById("btn-open-instructor").addEventListener("click", () => {
-        document.getElementById("instructor-modal").classList.remove("hidden");
-      });
-      document.getElementById("btn-close-modal").addEventListener("click", () => {
-        document.getElementById("instructor-modal").classList.add("hidden");
-      });
-      document.getElementById("btn-save-endpoint").addEventListener("click", () => {
-        state.endpointUrl = document.getElementById("instructor-endpoint-input").value.trim();
-        safeStorageSet("esi3_endpoint", state.endpointUrl);
-        updateEndpointUI();
-        document.getElementById("instructor-modal").classList.add("hidden");
-        showToast("Google Apps Script URL saved!", "success");
-      });
-      document.getElementById("btn-copy-gas").addEventListener("click", () => {
-        const code = document.getElementById("gas-code-block").textContent;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(code).then(() => showToast("Apps Script copied!", "success"));
-        } else {
-          const ta = document.createElement("textarea");
-          ta.value = code;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand("copy");
-          ta.remove();
-          showToast("Apps Script copied!", "success");
-        }
-      });
+
     });
   </script>
 </body>
